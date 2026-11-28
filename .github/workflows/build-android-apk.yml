@@ -33,7 +33,7 @@ jobs:
           ZIP=$(find . -maxdepth 3 -name "*v35*.zip" -o -name "*.zip" | head -n 1)
           echo "Found ZIP: $ZIP"
           test -n "$ZIP"
-          unzip -o "$ZIP" -x ".github/*" -d .
+          unzip -o "$ZIP" -x ".github/*" "scripts/patch-android.py" -d .
           CUSTOM_ICON=$(find . -maxdepth 2 -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" -o -name "*.webp" \) ! -path "./assets/*" ! -path "./www/*" ! -path "./android/*" | head -n 1 || true)
           if [ -n "$CUSTOM_ICON" ]; then cp "$CUSTOM_ICON" assets/icon.png; fi
 
