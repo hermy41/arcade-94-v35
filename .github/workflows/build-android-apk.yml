@@ -1,0 +1,67 @@
+name: Build Arcade 94 Android APK (v35 Zero-Lag)
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Locate & unpack Arcade 94 ZIP + custom logo if present
+        run: |
+          ZIP=$(find . -maxdepth 3 -name "*v35*.zip" -o -name "*.zip" | head -n 1)
+          echo "Found ZIP: $ZIP"
+          test -n "$ZIP"
+          unzip -o "$ZIP" -x ".github/*" -d .
+          CUSTOM_ICON=$(find . -maxdepth 2 -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" -o -name "*.webp" \) ! -path "./assets/*" ! -path "./www/*" ! -path "./android/*" | head -n 1 || true)
+          if [ -n "$CUSTOM_ICON" ]; then cp "$CUSTOM_ICON" assets/icon.png; fi
+
+      - name: Ensure Pillow is installed
+        run: |
+          if ! python3 -c "import PIL" 2>/dev/null; then
+            python3 -m pip install --break-system-packages --quiet pillow || (sudo apt-get update && sudo apt-get install -y python3-pil)
+          fi
+
+      - name: Install Capacitor 8, bundle offline fonts & patch Android
+        run: |
+          npm install
+          python3 scripts/bundle-fonts.py
+          npx cap add android
+          python3 scripts/patch-android.py
+          npx cap sync android
+
+      - name: Compile Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../Arcade_94_v35.apk
+
+      - name: Upload Arcade 94 v35 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arcade_94_v35_APK
+          retention-days: 14
+          path: Arcade_94_v35.apk
+          
